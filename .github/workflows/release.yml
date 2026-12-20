@@ -1,0 +1,66 @@
+name: Windows screensaver
+on:
+  pull_request:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.event_name == 'pull_request' || github.ref_name == github.event.repository.default_branch
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Export and package DVD Dash
+        shell: pwsh
+        run: ./.github/build.ps1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dvd-dash-windows-x64
+          path: output/release/*
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+
+  publish:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref_type == 'branch' && github.ref_name == github.event.repository.default_branch
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dvd-dash-windows-x64
+      - name: Publish Windows download and video
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: v1.0.${{ github.run_number }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          sha256sum --check DVD-Dash-Windows-x64.zip.sha256
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists."
+            exit 0
+          fi
+          cat > notes.md <<'NOTES'
+          **Three near misses. One very determined kick.**
+
+          Download **DVD-Dash-Windows-x64.zip**, extract it, and double-click **DVD Dash.scr** to preview. Move your mouse or press a key to exit. To install, right-click the extracted screensaver and choose **Install**.
+
+          The unsigned Windows build includes the Blazium runtime. The MP4 is a 60-second demo. Thanks to [@YUKI_DOT_EXE](https://x.com/YUKI_DOT_EXE) for the challenge!
+          NOTES
+          latest=false
+          if [[ "$(gh api "repos/$GH_REPO/commits/$DEFAULT_BRANCH" --jq .sha)" == "$GITHUB_SHA" ]]; then latest=true; fi
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "DVD Dash $TAG · Windows x64" \
+            --notes-file notes.md --latest="$latest" \
+            DVD-Dash-Windows-x64.zip DVD-Dash-Windows-x64.zip.sha256 DVD-Dash-60s.mp4

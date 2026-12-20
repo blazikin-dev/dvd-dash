@@ -26,3 +26,11 @@ Copy `bin/blazium.windows.template_release.x86_64.screensaver.exe` to `template/
 | --- | --- |
 | Editor ZIP | `CC044A02FF699CD8D174C26234BF76982FE353374790F74C402F049FB422CEA9` |
 | Screensaver template | `C30099A0CF6BDBABEB86B8E1D9B8A201DCC5B2C0DC492E6A09B08799E5CF0ACE` |
+
+## Automated releases
+
+[GitHub Actions](https://github.com/blazikin-dev/dvd-dash/actions/workflows/release.yml) builds a Windows x64 ZIP for pull requests. Every merge or push to the default branch builds a new version and publishes the ZIP, its SHA-256 checksum and the one-minute demo. A manual run on the default branch can also publish a release. Other branches cannot publish.
+
+The build runs on Windows with read-only repository access. A separate publishing job receives only the packaged files. It verifies the ZIP checksum, tags the exact commit as `v1.0.<run number>` and publishes the release. Only a build of the current default branch tip can become the latest download.
+
+To run the same build locally, use PowerShell 7 in a fresh checkout and run `./.github/build.ps1`. It downloads the pinned editor and template, verifies both digests, and writes the files to `output/release/`.
