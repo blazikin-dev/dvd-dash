@@ -1,0 +1,15 @@
+.godot/
+.multiuser_access_list.json
+.env
+.env.*
+*.log
+*.tmp
+*.scr
+*.exe
+*.pck
+*.avi
+*.zip
+.DS_Store
+Thumbs.db
+/output/*
+!/output/.gdignore
